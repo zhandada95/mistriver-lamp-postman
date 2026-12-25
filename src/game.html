@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mistriver — The Lamp Postman</title>
+<style>
+*{margin:0;box-sizing:border-box}body{background:#0b1220;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#fff}
+#wrap{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+.panel{background:rgba(10,18,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:14px;backdrop-filter:blur(4px);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#quest{position:absolute;left:18px;top:18px;padding:14px 18px;max-width:380px}
+#quest h2{font-size:15px;letter-spacing:.18em;color:#ffd68c;text-transform:uppercase}
+#questTitle{font-size:24px;margin:4px 0}#questText{font-size:16px;line-height:1.45;color:#e8eef7}
+#stats{position:absolute;right:18px;top:18px;padding:12px 16px;text-align:right;font-size:16px;line-height:1.6}
+#bar{width:180px;height:10px;background:#26334d;border-radius:99px;overflow:hidden;margin:4px 0 2px auto}#hp{height:100%;background:linear-gradient(90deg,#ff9d6c,#ffd68c);width:100%}
+#map{position:absolute;right:18px;bottom:18px;width:220px;height:165px;border-radius:14px;border:1px solid rgba(255,214,140,.5)}
+#hint{position:absolute;left:18px;bottom:18px;padding:10px 14px;font-size:15px;color:#dbe7f5}
+#dialog{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(760px,92vw);padding:18px 22px;display:none}
+#dialog b{color:#ffd68c;font-size:20px}#dialog p{font-size:19px;line-height:1.5;margin-top:5px}#dialog span{color:#9fb4cc;font-size:14px}
+#side{position:absolute;left:18px;top:196px;padding:11px 16px;max-width:380px;font-size:15px;line-height:1.5}
+#side h2{font-size:13px;letter-spacing:.18em;color:#9fd8c9;text-transform:uppercase}
+#overlay{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:min(600px,92vw);padding:18px 24px;display:none;font-size:18px;line-height:1.65}
+#overlay b{color:#ffd68c;font-size:22px}#overlay .dim{color:#9fb4cc;font-size:15px}
+#fishbar{height:18px;background:#26334d;border-radius:99px;position:relative;margin:12px 0;overflow:hidden}
+#fishzone{position:absolute;left:42%;width:22%;top:0;bottom:0;background:#57c785}
+#fishmark{position:absolute;top:0;bottom:0;width:6px;background:#ffe08a;border-radius:3px}
+#achToast{position:absolute;left:50%;top:152px;transform:translateX(-50%);padding:11px 22px;font-size:19px;display:none;color:#b8f0d8}
+#toast{position:absolute;left:50%;top:96px;transform:translateX(-50%);padding:12px 22px;font-size:20px;display:none;color:#ffe9b8}
+#title{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(32,58,94,.25),rgba(4,8,18,.78));pointer-events:auto}
+.card{text-align:center;max-width:760px;padding:44px 54px}
+.card h1{font-size:64px;letter-spacing:.04em;color:#ffe2a8;text-shadow:0 4px 30px #000}
+.card h3{font-size:22px;font-weight:normal;color:#cfe0f2;margin:10px 0 20px;line-height:1.5}
+.card p{font-size:17px;color:#aebfd4;line-height:1.7}
+button{pointer-events:auto;margin-top:26px;background:linear-gradient(#ffcf7d,#e89b4a);border:0;border-radius:99px;padding:15px 42px;font-size:21px;font-family:inherit;cursor:pointer;color:#3a2408;font-weight:bold;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+button:hover{filter:brightness(1.08)}
+</style></head><body><div id="wrap"><canvas id="c"></canvas>
+<div id="hud">
+ <div id="quest" class="panel"><h2>✦ Main Quest</h2><div id="questTitle"></div><div id="questText"></div></div>
+ <div id="side" class="panel"><h2>✦ Side Quests</h2><div id="sideText">Talk to Poet Silas and Little Wren around town.</div></div>
+ <div id="stats" class="panel"><div id="clock">☀ Morning</div><div id="bar"><div id="hp"></div></div><div id="coins">🪙 0 &nbsp; ⭐ 0/12</div><div id="inv">🐟 0 &nbsp; 🏮 Lv.1</div></div>
+ <div id="overlay" class="panel"></div><div id="achToast" class="panel"></div>
+ <canvas id="map" width="220" height="165"></canvas>
+ <div id="hint" class="panel">WASD / Arrows — walk &nbsp;·&nbsp; Shift — run &nbsp;·&nbsp; <b>E</b> — talk / collect &nbsp;·&nbsp; Space — lantern pulse &nbsp;·&nbsp; <b>F</b> — fish by the river &nbsp;·&nbsp; <b>G</b> — achievements &nbsp;·&nbsp; M — sound</div>
+ <div id="toast" class="panel"></div>
+ <div id="dialog" class="panel"><b id="dName"></b><p id="dText"></p><span>Press E to continue</span></div>
+ <div id="title"><div class="card panel"><h1>🏮 Mistriver</h1><h3>The Lamp Postman — an open-world tale in one misty town</h3>
+ <p>Explore the river town, help its people before dark, gather lamp oil, moon-herbs and boat planks,<br>and relight the old lighthouse. Fish the river, trade at the smithy, run errands, find a lost cat —<br>and beware the Forgotten Beasts that hunt beyond your lantern light, rain or shine.</p>
+ <button id="start">Begin the Day →</button><p style="margin-top:16px;font-size:14px">Keyboard &amp; mouse · Works fully offline</p></div></div>
+</div></div>
+<script>
+'use strict';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),map=document.getElementById('map'),mctx=map.getContext('2d');
+let W=0,H=0;function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',resize);resize();
+const WORLD={w:3400,h:2500},RIVER_Y=1580;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+// deterministic scenery
+const trees=[],flowers=[],rocks=[],grass=[];
+for(let i=0;i<340;i++){const x=60+rnd()*(WORLD.w-120),y=60+rnd()*(WORLD.h-120);if(Math.abs(y-RIVER_Y)<150)continue;if(x>900&&x<2350&&y>500&&y<1350&&rnd()<.75)continue;if(Math.hypot(x-3050,y-2050)<300)continue;trees.push({x,y,s:.7+rnd()*.9,hue:rnd()})}
+for(let i=0;i<900;i++)flowers.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,c:['#ffd68c','#ff9db0','#b7c8ff','#fff'][i%4]});
+for(let i=0;i<160;i++)rocks.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:8+rnd()*22});
+for(let i=0;i<700;i++)grass.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,a:rnd()*6.28});
+const houses=[
+ {x:1150,y:760,w:230,h:170,c:'#8a5a44',roof:'#5d3a52',name:'Post Office'},
+ {x:1520,y:700,w:260,h:190,c:'#a4714f',roof:'#704236',name:'Inn'},
+ {x:1920,y:790,w:220,h:165,c:'#7d6a55',roof:'#43506b',name:'Bakery'},
+ {x:1280,y:1080,w:240,h:175,c:'#96684a',roof:'#5a4632',name:'Smithy'},
+ {x:1750,y:1120,w:250,h:180,c:'#85604e',roof:'#62384a',name:'Library'},
+ {x:700,y:980,w:210,h:160,c:'#7a5c48',roof:'#4c5a43',name:'Fisher Hut'},
+ {x:2450,y:950,w:230,h:170,c:'#8f6a4a',roof:'#54456e',name:'Old Mill'}];
+const lamps=[];for(let i=0;i<14;i++)lamps.push({x:950+i*115,y:1010+Math.sin(i)*28,lit:false});
+const npcs=[
+ {id:'keeper',name:'Old Lampkeeper Bram',x:1050,y:980,c:'#5b7fa6',hat:'#33475e',home:[1050,980]},
+ {id:'inn',name:'Innkeeper Mira',x:1650,y:960,c:'#b45a6e',hat:'#6e3348',home:[1650,960]},
+ {id:'girl',name:'Little Wren',x:2050,y:1030,c:'#d9a441',hat:'#8a5a1e',home:[2050,1030]},
+ {id:'smith',name:'Smith Tobin',x:1400,y:1280,c:'#6e7f52',hat:'#3d4a2e',home:[1400,1280]},
+ {id:'fisher',name:'Fisher Ana',x:820,y:1240,c:'#4f8a8b',hat:'#2e5556',home:[820,1240]},
+ {id:'poet',name:'Poet Silas',x:1880,y:1300,c:'#7a5fa0',hat:'#46325e',home:[1880,1300]}];
+npcs.forEach((n,i)=>{n.tx=n.x;n.ty=n.y;n.t=i*40;n.dir=1;n.step=0});
+const items=[];
+function scatter(type,n,pts){pts.forEach(p=>items.push({type,x:p[0],y:p[1],got:false,bob:Math.random()*6}))}
+scatter('oil',3,[[620,620],[2620,560],[2850,1280]]);
+scatter('herb',3,[[420,1900],[980,2050],[2350,1980]]);
+scatter('plank',3,[[520,1180],[2550,760],[2980,1750]]);
+for(let i=0;i<12;i++)items.push({type:'star',x:300+rnd()*2800,y:250+rnd()*2000,got:false,bob:rnd()*6});
+const lighthouse={x:3050,y:2050};
+const P={x:1600,y:1180,vx:0,vy:0,dir:1,step:0,hp:100,coins:0,stars:0,speed:3.1};
+let quest=0,stage=0,count=0,started=false,won=false,time=0.32,day=1,pulse=0,sound=true,shake=0;
+let fish=0,fishCaught=0,lanternLv=1,shopOpen=false,achOpen=false;
+let parcel=0,catQuest=0; // parcel 0 none 1 carrying 2 done ; cat 0 none 1 searching 2 carrying 3 done
+const cat={x:2620,y:1180,ph:0};
+let weather='clear',weatherT=60*75;const raindrops=[];for(let i=0;i<220;i++)raindrops.push({x:Math.random(),y:Math.random(),v:.012+Math.random()*.014});
+let fishing=null; // {phase:'wait'|'bite',t,mark,dir}
+const ACH=[['firstfish','🎣 First Catch','Catch your first fish'],['angler','🐟 Master Angler','Catch 5 fish'],['courier','📦 Town Courier','Deliver Silas\'s parcel to Ana'],['catfriend','🐱 Cat Friend','Bring Miso home to Wren'],['lantern','🏮 Bright Lantern','Upgrade your lantern to Lv.3'],['rain','🌧 Rain Walker','Walk Mistriver in the rain'],['stars','⭐ Star Collector','Find 6 hidden stars'],['keeper','🗼 Lighthouse Keeper','Relight the old lighthouse']];
+const achGot=new Set();let achToastT=0;
+function unlock(id){if(achGot.has(id))return;achGot.add(id);const a=ACH.find(x=>x[0]===id);const e=document.getElementById('achToast');e.textContent='🏆 Achievement — '+a[1];e.style.display='block';achToastT=300;beep(1046,.25,'sine',.06);setTimeout(()=>beep(1318,.3,'sine',.05),130)}
+function sideText(){const a=parcel===0?'📦 Silas has a parcel to deliver':parcel===1?'📦 Deliver the parcel to Fisher Ana (west)':'📦 Parcel delivered ✓';
+ const b=catQuest===0?'🐱 Wren misses her cat Miso':catQuest===1?'🐱 Find Miso near the Old Mill (east)':catQuest===2?'🐱 Carry Miso back to Little Wren':'🐱 Miso is home ✓';
+ document.getElementById('sideText').innerHTML=a+'<br>'+b}
+function overlay(html){const e=document.getElementById('overlay');if(html){e.innerHTML=html;e.style.display='block'}else e.style.display='none'}
+function shopHTML(){const up=lanternLv>=3?'MAX':(lanternLv===1?60:120)+' 🪙';
+ return `<b>🔨 Tobin's Smithy — Shop</b><br>🪙 ${P.coins} &nbsp; 🐟 ${fish} fish &nbsp; 🏮 Lantern Lv.${lanternLv}<br>
+ [1] Hot soup — heal fully (15 🪙)<br>[2] Upgrade lantern — wider light &amp; pulse (${up})<br>[3] Sell all fish (${fish*8} 🪙)<br><span class="dim">Press 1 / 2 / 3 to buy · E or Esc to leave</span>`}
+function openShop(){shopOpen=true;achOpen=false;overlay(shopHTML())}
+function closePanels(){shopOpen=false;achOpen=false;overlay(null)}
+function buy(n){if(n===1){if(P.coins<15)return toast('Not enough coins');P.coins-=15;P.hp=100;toast('🍲 Warm soup — fully healed');beep(880,.2)}
+ if(n===2){if(lanternLv>=3)return toast('Lantern already Lv.3');const cost=lanternLv===1?60:120;if(P.coins<cost)return toast('Not enough coins');
+  P.coins-=cost;lanternLv++;toast('🏮 Lantern upgraded to Lv.'+lanternLv+' — wider light!');beep(990,.3);if(lanternLv>=3)unlock('lantern')}
+ if(n===3){if(!fish)return toast('No fish to sell — press F by the river');const v=fish*8;P.coins+=v;fish=0;toast('🐟 Sold! +'+v+' 🪙');beep(1180,.2)}
+ overlay(shopHTML())}
+function achHTML(){return '<b>🏆 Achievements '+achGot.size+'/'+ACH.length+'</b><br>'+ACH.map(a=>(achGot.has(a[0])?'✅ ':'⬜ ')+a[1]+' <span class="dim">— '+a[2]+'</span>').join('<br>')+'<br><span class="dim">Press G to close</span>'}
+function nearRiver(){return Math.abs(P.y-RIVER_Y)<215&&!(P.x>1500&&P.x<1860&&Math.abs(P.y-RIVER_Y)<150)}
+function fishHTML(){if(!fishing)return null;
+ if(fishing.phase==='wait')return '<b>🎣 Fishing…</b><br>The float bobs on the misty river'+(weather==='rain'?' — rain brings the fish up!':'')+'<br><span class="dim">Wait for the bite… (F to reel in early)</span>';
+ return `<b>🎣 A bite! Press F in the green!</b><div id="fishbar"><div id="fishzone"></div><div id="fishmark" style="left:${fishing.mark}%"></div></div><span class="dim">Time it right to land the fish</span>`}
+function toggleFish(){if(fishing){ // reel
+   if(fishing.phase==='bite'&&fishing.mark>=42&&fishing.mark<=64){const golden=Math.random()<(weather==='rain'?.3:.12);
+     fish++;fishCaught++;beep(golden?1568:1180,.3);toast(golden?'✨ Golden river-fish! Worth 24 🪙 at the smithy':'🐟 Caught a river-fish! Sell it at Tobin\'s smithy');
+     if(golden)P.coins+=16;unlock('firstfish');if(fishCaught>=5)unlock('angler')}
+   else{toast(fishing.phase==='bite'?'💦 It slipped away…':'🎣 Reeled in — nothing yet');beep(330,.18,'triangle',.05)}
+   fishing=null;overlay(null);return}
+ if(!nearRiver()){toast('🎣 Stand by the river bank to fish (press F)');return}
+ fishing={phase:'wait',t:80+Math.random()*130,mark:0,dir:1};beep(520,.15,'triangle',.05);overlay(fishHTML())}
+const beasts=[];for(let i=0;i<7;i++)beasts.push({x:400+i*430,y:400+(i%3)*700,vx:0,vy:0,ph:i});
+const particles=[];for(let i=0;i<130;i++)particles.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,s:1+Math.random()*2.4,ph:Math.random()*6});
+const keys={};let dialog=null,toastT=0;
+const QUESTS=[
+ ['Three Cans of Lamp Oil','Talk to Old Lampkeeper Bram by the post office.'],
+ ['Three Cans of Lamp Oil','Find 3 cans of lamp oil hidden around Mistriver. Follow the golden markers.'],
+ ['Light the Main Street','Return the oil to Bram and light the street lamps.'],
+ ['Moon-Herbs for Mira','Innkeeper Mira needs 3 moon-herbs from the south bank, across the bridge.'],
+ ['Moon-Herbs for Mira','Bring the moon-herbs back to Mira at the inn.'],
+ ['The Paper Boat','Little Wren\'s boat is broken. Gather 3 planks to mend it.'],
+ ['Relight the Lighthouse','Carry the great lamp east to the old lighthouse and press E.'],
+ ['Dawn over Mistriver','The lighthouse burns again. You are free to explore — find all 12 stars!']];
+function toast(s){const e=document.getElementById('toast');e.textContent=s;e.style.display='block';toastT=260}
+function say(name,text,cb){dialog={name,text,cb};document.getElementById('dName').textContent=name;document.getElementById('dText').textContent=text;document.getElementById('dialog').style.display='block'}
+function setQuest(q){quest=q;const t=QUESTS[q];document.getElementById('questTitle').textContent=t[0];document.getElementById('questText').textContent=t[1]+(count?`  (${count}/3)`:'')}
+function beep(f=660,d=.12,type='sine',g=.05){if(!sound)return;try{const A=beep.a||(beep.a=new(window.AudioContext||window.webkitAudioContext)());const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,A.currentTime);v.gain.exponentialRampToValueAtTime(.001,A.currentTime+d);o.connect(v).connect(A.destination);o.start();o.stop(A.currentTime+d)}catch(e){}}
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('title').style.display='none';beep(523,.2);setTimeout(()=>beep(784,.25),140);toast('🏮 A new day in Mistriver')};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key.toLowerCase()==='m'){sound=!sound;toast(sound?'🔊 Sound on':'🔇 Sound off')}
+ if(e.key===' '&&started&&pulse<=0){pulse=42;beep(220,.35,'triangle',.07);beasts.forEach(b=>{if(dist(P,b)<330+(lanternLv-1)*90){const a=Math.atan2(b.y-P.y,b.x-P.x);b.x+=Math.cos(a)*260;b.y+=Math.sin(a)*260}})}
+ if(e.key.toLowerCase()==='e'&&started)interact();
+ if(e.key.toLowerCase()==='f'&&started&&!dialog&&!shopOpen)toggleFish();
+ if(e.key.toLowerCase()==='g'&&started){achOpen=!achOpen;shopOpen=false;overlay(achOpen?achHTML():null)}
+ if(shopOpen&&['1','2','3'].includes(e.key))buy(+e.key);
+ if(e.key==='Escape')closePanels();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let mouseTarget=null;cv.addEventListener('pointerdown',e=>{if(started)mouseTarget={x:e.clientX-W/2+P.x,y:e.clientY-H/2+P.y}});
+function objective(){const m={0:npcs[0],2:npcs[0],3:npcs[1],4:npcs[1],5:npcs[2],6:lighthouse};
+ if(quest===1)return items.find(i=>i.type==='oil'&&!i.got);if(quest===3&&count<3)return items.find(i=>i.type==='herb'&&!i.got);
+ if(quest===5&&count<3)return items.find(i=>i.type==='plank'&&!i.got);return m[quest]||null}
+function interact(){
+ if(dialog){document.getElementById('dialog').style.display='none';const cb=dialog.cb;dialog=null;if(cb)cb();return}
+ if(shopOpen){closePanels();return}
+ if(catQuest===1&&dist(P,cat)<70){catQuest=2;sideText();beep(1320,.2);say('Miso the Cat','Mrrp! Miso was hiding by the Old Mill all along. She climbs onto your shoulder, purring like a tiny engine. Carry her back to Little Wren.');return}
+ const near=npcs.find(n=>dist(P,n)<95);
+ if(near){beep(740,.09);
+  if(near.id==='keeper'&&quest===0){say(near.name,'Ah, postman! My ankle is twisted and dusk is coming. Three cans of lamp oil are scattered about town — bring them back and we shall light Main Street together.',()=>{count=0;setQuest(1)});return}
+  if(near.id==='keeper'&&quest===2){say(near.name,'Splendid! Strike the match, friend — let Mistriver shine tonight!',()=>{lamps.forEach(l=>l.lit=true);P.coins+=30;toast('🪙 +30 · Main Street is lit!');beep(880,.3);count=0;setQuest(3)});return}
+  if(near.id==='inn'&&quest===3&&count>=3){say(near.name,'Moon-herbs, still glowing! My daughter will sleep well tonight. Take this hot soup — the beasts will trouble you less.',()=>{P.hp=100;P.coins+=25;toast('🍲 Healed · 🪙 +25');count=0;setQuest(5)});return}
+  if(near.id==='girl'&&quest===5&&count>=3){say(near.name,'You mended my boat! Now please — carry the great lamp to the lighthouse, east across the river. Grandpa used to keep it burning for everyone.',()=>{count=0;setQuest(6)});return}
+  if(near.id==='smith'){say(near.name,'Postman! Need a brighter lantern, a hot soup, or coin for your fish? Step up to the counter.',()=>openShop());return}
+  if(near.id==='poet'&&parcel===0){say(near.name,'A parcel of love poems for Fisher Ana — do not read them, do not drop them in the river. Deliver it west to her hut, and I shall pay in coin and verse.',()=>{parcel=1;sideText();toast('📦 Parcel received — deliver to Fisher Ana')});return}
+  if(near.id==='fisher'&&parcel===1){say(near.name,'Silas sent these? …He rhymed "net" with "sunset". Terrible. Wonderful. Here — for your trouble, postman.',()=>{parcel=2;P.coins+=40;sideText();toast('📦 Delivered! +40 🪙');unlock('courier')});return}
+  if(near.id==='girl'&&catQuest===0&&!(quest===5&&count>=3)){say(near.name,'Miso ran off toward the Old Mill east of town and has not come back. She answers to a whistle and the smell of fish. Please find her!',()=>{catQuest=1;sideText();toast('🐱 Find Miso near the Old Mill')});return}
+  if(near.id==='girl'&&catQuest===2){say(near.name,'MISO! You found her! She smells of river and adventure. Take my saved coins — you are the best postman in Mistriver.',()=>{catQuest=3;P.coins+=35;sideText();toast('🐱 Miso is home! +35 🪙');unlock('catfriend')});return}
+  const lines={keeper:'A lit lamp is a promise that someone is coming home.',inn:'Soup is on. Mind the mist after dark, dear.',girl:'My paper boat knows every secret of the river!',smith:'Good iron, honest work. That is my whole philosophy.',fisher:'The river gives, the river takes. Mostly it gives fish.',poet:'I rhyme "mist" with "kiss". The town tolerates me.'};
+  say(near.name,lines[near.id]);return}
+ if(quest===6&&dist(P,lighthouse)<170){won=true;lamps.forEach(l=>l.lit=true);P.coins+=100;beep(523,.4);setTimeout(()=>beep(659,.4),200);setTimeout(()=>beep(784,.6),400);
+  unlock('keeper');say('The Old Lighthouse','The great lamp catches. A warm beam sweeps the mist, the river answers with gold, and somewhere in town a little girl cheers. Mistriver is safe tonight.  ⭐ Quest complete! +100 coins',()=>setQuest(7));return}
+}
+function collect(it){it.got=true;beep(it.type==='star'?1180:920,.16,'sine',.06);
+ for(let i=0;i<16;i++)particles.push({x:it.x,y:it.y,s:2,ph:i,vx:(Math.random()-.5)*3,vy:-Math.random()*3,life:50});
+ if(it.type==='star'){P.stars++;toast(`⭐ Star ${P.stars}/12`);if(P.stars>=6)unlock('stars');return}
+ count++;toast(`${{oil:'🛢 Lamp oil',herb:'🌿 Moon-herb',plank:'🪵 Plank'}[it.type]}  ${count}/3`);
+ if(count>=3){if(quest===1)setQuest(2);else if(quest===3)setQuest(4),quest=3,document.getElementById('questText').textContent='Bring the moon-herbs back to Mira at the inn. (3/3)';
+  else if(quest===5)document.getElementById('questText').textContent='Bring the planks to Little Wren. (3/3)'}
+ else setQuest(quest)}
+function darkness(){ // 0 day .. 1 night ; time 0..1
+ const t=time;if(t<.42)return .06;if(t<.55)return .06+(t-.42)/.13*.75;if(t<.88)return .86;return .86-(t-.88)/.12*.8}
+function update(){
+ if(!started)return;
+ time+=1/(60*240);if(time>=1){time-=1;day++;toast('🌅 Day '+day+' in Mistriver')}
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(dx||dy)mouseTarget=null;
+ if(mouseTarget){const a=Math.atan2(mouseTarget.y-P.y,mouseTarget.x-P.x);if(dist(P,mouseTarget)>14){dx=Math.cos(a);dy=Math.sin(a)}else mouseTarget=null}
+ const len=Math.hypot(dx,dy)||1,sp=P.speed*((keys.shift)?1.65:1);
+ if((dx||dy)&&!dialog){P.x+=dx/len*sp;P.y+=dy/len*sp;P.dir=dx<0?-1:dx>0?1:P.dir;P.step+=.22}
+ // river: only cross at bridge x 1580-1760
+ if(Math.abs(P.y-RIVER_Y)<105&&!(P.x>1560&&P.x<1780))P.y=P.y<RIVER_Y?RIVER_Y-105:RIVER_Y+105;
+ houses.forEach(h=>{if(P.x>h.x-18&&P.x<h.x+h.w+18&&P.y>h.y+30&&P.y<h.y+h.h+16)P.y=h.y+h.h+16});
+ P.x=clamp(P.x,40,WORLD.w-40);P.y=clamp(P.y,40,WORLD.h-40);
+ npcs.forEach(n=>{n.t--;if(n.t<=0){n.t=180+Math.random()*240;n.tx=n.home[0]+(Math.random()-.5)*340;n.ty=n.home[1]+(Math.random()-.5)*220}
+  const d=Math.hypot(n.tx-n.x,n.ty-n.y);if(d>8&&dist(P,n)>80){n.x+=(n.tx-n.x)/d*.55;n.y+=(n.ty-n.y)/d*.55;n.dir=n.tx<n.x?-1:1;n.step+=.12}});
+ items.forEach(it=>{if(!it.got&&dist(P,it)<52){
+   if(it.type==='star')collect(it);
+   else if((quest===1&&it.type==='oil')||(quest===3&&it.type==='herb')||(quest===5&&it.type==='plank'))collect(it)}});
+ const dark=darkness();
+ beasts.forEach(b=>{b.ph+=.03;const d=dist(P,b);
+  if(dark>.45&&d<560&&d>130){const a=Math.atan2(P.y-b.y,P.x-b.x);b.x+=Math.cos(a)*1.25;b.y+=Math.sin(a)*1.25}
+  else{b.x+=Math.sin(b.ph)*.7;b.y+=Math.cos(b.ph*.8)*.7}
+  if(dark>.45&&d<=130&&pulse<=0){P.hp-=.16;shake=3;if(P.hp<=0){P.hp=55;P.x=1600;P.y=1180;toast('🏮 Bram dragged you home. Rest a while.')}}});
+ if(dark<.3&&P.hp<100)P.hp=Math.min(100,P.hp+.03);
+ if(pulse>0)pulse--;if(shake>0)shake*=.85;
+ particles.forEach(p=>{p.ph+=.02;if(p.life){p.x+=p.vx;p.y+=p.vy;p.life--}else{p.x+=Math.sin(p.ph)*.35;p.y+=Math.cos(p.ph*.7)*.22}});
+ if(toastT>0&&--toastT===0)document.getElementById('toast').style.display='none';
+ if(achToastT>0&&--achToastT===0)document.getElementById('achToast').style.display='none';
+ if(--weatherT<=0){weather=weather==='clear'?'rain':'clear';weatherT=60*(weather==='rain'?55+Math.random()*40:80+Math.random()*70);
+  toast(weather==='rain'?'🌧 Rain sweeps over Mistriver — fish are biting!':'🌤 The rain clears');
+  if(weather==='rain')unlock('rain')}
+ if(fishing){if(fishing.phase==='wait'){if(--fishing.t<=0){fishing.phase='bite';fishing.mark=0;fishing.dir=1;beep(880,.12)}}
+  else{fishing.mark+=fishing.dir*2.6;if(fishing.mark>100||fishing.mark<0){fishing.dir*=-1;fishing.mark=clamp(fishing.mark,0,100)}
+   if(--fishing.t<-260){fishing=null;overlay(null);toast('💦 The fish got away…')}}
+  if(fishing)overlay(fishHTML())}
+ if(catQuest===2){cat.x+=(P.x-26-cat.x)*.08;cat.y+=(P.y+18-cat.y)*.08}
+ cat.ph+=.05;
+ const hh=Math.floor(time*24),mm=Math.floor((time*24-hh)*60);
+ document.getElementById('clock').textContent=`${dark>.5?'🌙':dark>.25?'🌇':'☀'} Day ${day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ document.getElementById('hp').style.width=P.hp+'%';
+ document.getElementById('coins').textContent=`🪙 ${P.coins}   ⭐ ${P.stars}/12`;
+ document.getElementById('inv').textContent=`🐟 ${fish}   🏮 Lv.${lanternLv}   🏆 ${achGot.size}/${ACH.length}`;
+ if(weather==='rain')document.getElementById('clock').textContent+=' · 🌧 Rain';
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawPerson(x,y,c,hat,dir,step,label,isPlayer){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,26,20,7,0,0,7);ctx.fill();
+ const bob=Math.sin(step)*2,leg=Math.sin(step)*7;
+ ctx.strokeStyle='#33405a';ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(-6+leg*.5,25);ctx.moveTo(0,8);ctx.lineTo(6-leg*.5,25);ctx.stroke();
+ ctx.fillStyle=c;rr(-14,-16+bob,28,30,10);ctx.fill();
+ ctx.fillStyle='#f2c49b';ctx.beginPath();ctx.arc(0,-27+bob,13,0,7);ctx.fill();
+ ctx.fillStyle=hat;ctx.beginPath();ctx.ellipse(0,-36+bob,17,7,0,Math.PI,0);ctx.fill();rr(-18,-38+bob,36,5,2);ctx.fill();
+ ctx.fillStyle='#26303f';ctx.beginPath();ctx.arc(5*dir,-27+bob,2,0,7);ctx.fill();
+ ctx.strokeStyle=c;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(12*dir,-8+bob);ctx.lineTo(20*dir,4+bob);ctx.stroke();
+ if(isPlayer){ // lantern
+  const lx=24*dir,ly=10+bob+Math.sin(step*.7)*2;
+  ctx.strokeStyle='#5a4632';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20*dir,4+bob);ctx.lineTo(lx,ly-8);ctx.stroke();
+  ctx.fillStyle='#3a2c1c';rr(lx-7,ly-8,14,18,3);ctx.fill();ctx.fillStyle='#ffd68c';rr(lx-4,ly-4,8,10,2);ctx.fill()}
+ ctx.restore();
+ if(label){ctx.font='600 15px Georgia';ctx.textAlign='center';const w=ctx.measureText(label).width+18;
+  ctx.fillStyle='rgba(8,14,26,.62)';rr(x-w/2,y-78,w,24,12);ctx.fill();ctx.fillStyle='#ffe2a8';ctx.fillText(label,x,y-61)}}
+function drawHouse(h,cam){
+ const x=h.x-cam.x,y=h.y-cam.y;if(x<-350||y<-300||x>W+100||y>H+100)return;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+h.w/2,y+h.h+14,h.w*.58,20,0,0,7);ctx.fill();
+ ctx.fillStyle=h.c;rr(x,y+42,h.w,h.h-42,8);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.10)';for(let i=0;i<5;i++)ctx.fillRect(x+12,y+66+i*24,h.w-24,3);
+ ctx.fillStyle=h.roof;ctx.beginPath();ctx.moveTo(x-24,y+52);ctx.lineTo(x+h.w/2,y-42);ctx.lineTo(x+h.w+24,y+52);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.16)';ctx.beginPath();ctx.moveTo(x+h.w/2,y-42);ctx.lineTo(x+h.w+24,y+52);ctx.lineTo(x+h.w/2,y+52);ctx.fill();
+ ctx.fillStyle='#4a3423';rr(x+h.w/2-24,y+h.h-76,48,76,20);ctx.fill();ctx.fillStyle='#ffd68c';ctx.beginPath();ctx.arc(x+h.w/2+14,y+h.h-38,4,0,7);ctx.fill();
+ const dark=darkness();
+ [x+34,x+h.w-74].forEach(wx=>{ctx.fillStyle=dark>.3?'#ffca7a':'#bcd9ea';rr(wx,y+78,40,44,5);ctx.fill();
+  ctx.strokeStyle='#4a3423';ctx.lineWidth=4;ctx.strokeRect(wx,y+78,40,44);ctx.beginPath();ctx.moveTo(wx+20,y+78);ctx.lineTo(wx+20,y+122);ctx.stroke()});
+ ctx.font='600 16px Georgia';ctx.textAlign='center';ctx.fillStyle='rgba(8,14,26,.55)';
+ const w=ctx.measureText(h.name).width+20;rr(x+h.w/2-w/2,y-66,w,25,12);ctx.fill();ctx.fillStyle='#ffe9c4';ctx.fillText(h.name,x+h.w/2,y-48)}
+function draw(){
+ const cam={x:clamp(P.x-W/2,0,Math.max(0,WORLD.w-W)),y:clamp(P.y-H/2,0,Math.max(0,WORLD.h-H))};
+ if(WORLD.w<W)cam.x=(WORLD.w-W)/2;if(WORLD.h<H)cam.y=(WORLD.h-H)/2;
+ cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;
+ const dark=darkness(),t=performance.now()/1000;
+ // ground
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7fae62');g.addColorStop(1,'#5d8f52');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,255,220,.06)';for(let i=0;i<14;i++){const x=((i*431-cam.x*.92)%(W+400)+W+400)%(W+400)-200,y=((i*271-cam.y*.92)%(H+300)+H+300)%(H+300)-150;ctx.beginPath();ctx.ellipse(x,y,190,64,i,0,7);ctx.fill()}
+ grass.forEach(p=>{const x=p.x-cam.x,y=p.y-cam.y;if(x<-20||y<-20||x>W+20||y>H+20)return;ctx.strokeStyle='rgba(38,84,44,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(p.a)*5,y-11);ctx.moveTo(x+5,y);ctx.lineTo(x+9,y-9);ctx.stroke()});
+ flowers.forEach(p=>{const x=p.x-cam.x,y=p.y-cam.y;if(x<0||y<0||x>W||y>H)return;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()});
+ // paths
+ ctx.strokeStyle='#c9a876';ctx.lineCap='round';
+ ctx.lineWidth=74;ctx.beginPath();ctx.moveTo(300-cam.x,1040-cam.y);ctx.quadraticCurveTo(1650-cam.x,960-cam.y,3000-cam.x,1080-cam.y);ctx.stroke();
+ ctx.lineWidth=58;ctx.beginPath();ctx.moveTo(1670-cam.x,760-cam.y);ctx.lineTo(1670-cam.x,2250-cam.y);ctx.stroke();
+ ctx.strokeStyle='rgba(120,88,52,.35)';ctx.lineWidth=3;for(let i=0;i<40;i++){const x=350+i*68-cam.x,y=1020+Math.sin(i*1.7)*36-cam.y;ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke()}
+ // river
+ const ry=RIVER_Y-cam.y;const rg=ctx.createLinearGradient(0,ry-120,0,ry+120);rg.addColorStop(0,'#4d93b8');rg.addColorStop(.5,'#6fb6d6');rg.addColorStop(1,'#3f7ea6');
+ ctx.fillStyle=rg;ctx.fillRect(0,ry-112,W,224);
+ ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;
+ for(let i=0;i<26;i++){const x=((i*173+t*38-cam.x)%(W+220)+W+220)%(W+220)-110,y=ry-84+(i*37)%168;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+26,y-7,x+54,y);ctx.stroke()}
+ ctx.fillStyle='#d8c08e';ctx.fillRect(0,ry-126,W,15);ctx.fillRect(0,ry+111,W,15);
+ // bridge
+ const bx=1580-cam.x;ctx.fillStyle='#8a6242';rr(bx,ry-150,200,300,10);ctx.fill();
+ ctx.fillStyle='rgba(60,38,22,.45)';for(let i=0;i<12;i++)ctx.fillRect(bx+6,ry-142+i*25,188,4);
+ ctx.fillStyle='#6b4a30';ctx.fillRect(bx-8,ry-150,14,300);ctx.fillRect(bx+194,ry-150,14,300);
+ // rocks, houses, trees sorted-ish
+ rocks.forEach(p=>{const x=p.x-cam.x,y=p.y-cam.y;if(x<-40||y<-40||x>W+40||y>H+40)return;ctx.fillStyle='#8b95a1';ctx.beginPath();ctx.ellipse(x,y,p.s,p.s*.62,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(x-p.s*.3,y-p.s*.25,p.s*.45,p.s*.25,-.5,0,7);ctx.fill()});
+ houses.forEach(h=>drawHouse(h,cam));
+ // lighthouse
+ (()=>{const x=lighthouse.x-cam.x,y=lighthouse.y-cam.y;if(x<-260||y<-420||x>W+260||y>H+200)return;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+118,105,24,0,0,7);ctx.fill();
+  for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#e8e2d4':'#c9504a';const w=92-i*9;ctx.fillRect(x-w/2,y+96-(i+1)*52,w,52)}
+  ctx.fillStyle='#33475e';rr(x-42,y-196,84,40,8);ctx.fill();
+  ctx.fillStyle=won?'#ffe08a':'#9fb4cc';rr(x-24,y-188,48,26,5);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-52,y-196);ctx.lineTo(x,y-248);ctx.lineTo(x+52,y-196);ctx.fillStyle='#26364c';ctx.fill();
+  ctx.font='600 16px Georgia';ctx.textAlign='center';ctx.fillStyle='rgba(8,14,26,.55)';rr(x-72,y-282,144,25,12);ctx.fill();ctx.fillStyle='#ffe9c4';ctx.fillText('Old Lighthouse',x,y-264)})();
+ trees.slice().sort((a,b)=>a.y-b.y).forEach(tr=>{const x=tr.x-cam.x,y=tr.y-cam.y;if(x<-90||y<-130||x>W+90||y>H+90)return;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x+10,y+8,34*tr.s,11*tr.s,0,0,7);ctx.fill();
+  ctx.fillStyle='#6b4a30';rr(x-6*tr.s,y-34*tr.s,12*tr.s,42*tr.s,5);ctx.fill();
+  const cols=tr.hue>.82?['#d98a4a','#e8a85c','#c96f3d']:['#2f6b3e','#3f8450','#57a05e'];
+  [[0,-78,42],[-30,-52,32],[30,-52,32],[0,-42,38]].forEach((c,i)=>{ctx.fillStyle=cols[i%3];ctx.beginPath();ctx.arc(x+c[0]*tr.s,y+c[1]*tr.s,c[2]*tr.s,0,7);ctx.fill()});
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.arc(x-14*tr.s,y-88*tr.s,18*tr.s,0,7);ctx.fill()});
+ // lamps
+ lamps.forEach(l=>{const x=l.x-cam.x,y=l.y-cam.y;ctx.strokeStyle='#33405a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-62);ctx.stroke();
+  ctx.fillStyle=l.lit?'#ffd68c':'#8b95a1';rr(x-9,y-82,18,24,5);ctx.fill()});
+ // items
+ items.forEach(it=>{if(it.got)return;const x=it.x-cam.x,y=it.y-cam.y+Math.sin(t*2.4+it.bob)*5;if(x<-60||y<-60||x>W+60||y>H+60)return;
+  const active=(quest===1&&it.type==='oil')||(quest===3&&it.type==='herb')||(quest===5&&it.type==='plank');
+  if(active||it.type==='star'){const gr=ctx.createRadialGradient(x,y,2,x,y,44);gr.addColorStop(0,'rgba(255,214,140,.75)');gr.addColorStop(1,'rgba(255,214,140,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,44,0,7);ctx.fill()}
+  ctx.font='30px serif';ctx.textAlign='center';ctx.fillText({oil:'🛢️',herb:'🌿',plank:'🪵',star:'⭐'}[it.type],x,y+10)});
+ // beasts
+ if(dark>.35)beasts.forEach(b=>{const x=b.x-cam.x,y=b.y-cam.y;if(x<-90||y<-90||x>W+90||y>H+90)return;
+  ctx.save();ctx.translate(x,y+Math.sin(b.ph*3)*4);ctx.fillStyle='rgba(18,16,38,.88)';
+  ctx.beginPath();ctx.ellipse(0,0,38,27,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-26,-18);ctx.lineTo(-38,-46);ctx.lineTo(-8,-26);ctx.moveTo(26,-18);ctx.lineTo(38,-46);ctx.lineTo(8,-26);ctx.fill();
+  ctx.fillStyle='#ff5a5a';ctx.beginPath();ctx.arc(-12,-4,4.5,0,7);ctx.arc(12,-4,4.5,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(18,16,38,.8)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-34,8);ctx.quadraticCurveTo(-62,22,-52,-12+Math.sin(b.ph*4)*8);ctx.stroke();ctx.restore()});
+ // cat
+ if(catQuest!==3){const x=cat.x-cam.x,y=cat.y-cam.y+Math.sin(cat.ph*2)*2;if(x>-60&&y>-60&&x<W+60&&y<H+60){
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+14,20,6,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8913a';ctx.beginPath();ctx.ellipse(x,y,20,13,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+17,y-9,10,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x+10,y-16);ctx.lineTo(x+13,y-27);ctx.lineTo(x+18,y-17);ctx.moveTo(x+20,y-17);ctx.lineTo(x+26,y-26);ctx.lineTo(x+27,y-14);ctx.fill();
+  ctx.strokeStyle='#e8913a';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-18,y);ctx.quadraticCurveTo(x-34,y-16,x-26,y-30+Math.sin(cat.ph*3)*5);ctx.stroke();
+  ctx.fillStyle='#26303f';ctx.beginPath();ctx.arc(x+21,y-10,1.8,0,7);ctx.fill();
+  if(catQuest===1){ctx.font='20px serif';ctx.textAlign='center';ctx.fillText('🐾',x,y-42+Math.sin(t*3)*4)}}}
+ // fishing ripples
+ [[900,RIVER_Y-130],[2300,RIVER_Y-130],[1250,RIVER_Y+135],[2650,RIVER_Y+135]].forEach((s,i)=>{const x=s[0]-cam.x,y=s[1]-cam.y;
+  ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2.5;const r=12+((t*22+i*17)%26);
+  ctx.beginPath();ctx.ellipse(x,y,r,r*.36,0,0,7);ctx.stroke();ctx.font='19px serif';ctx.textAlign='center';ctx.fillText('🎣',x,y-16)});
+ if(fishing){const fx=P.x-cam.x+24*P.dir,fy=P.y-cam.y-6,bx=fx+90*P.dir,by=RIVER_Y-cam.y+(P.y<RIVER_Y?-40:40);
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx,fy);ctx.quadraticCurveTo(fx+50*P.dir,fy-46,bx,by);ctx.stroke();
+  ctx.fillStyle=fishing.phase==='bite'?'#ff5a5a':'#fff';ctx.beginPath();ctx.arc(bx,by+Math.sin(t*4)*3,6,0,7);ctx.fill()}
+ npcs.forEach(n=>drawPerson(n.x-cam.x,n.y-cam.y,n.c,n.hat,n.dir,n.step,dist(P,n)<230?n.name:null,false));
+ drawPerson(P.x-cam.x,P.y-cam.y,'#c9504a','#7a2e2a',P.dir,P.step,null,true);
+ if(pulse>0){ctx.strokeStyle=`rgba(255,214,140,${pulse/42})`;ctx.lineWidth=6;ctx.beginPath();ctx.arc(P.x-cam.x,P.y-cam.y,(42-pulse)*9+40,0,7);ctx.stroke()}
+ // objective marker
+ const ob=objective();if(ob&&started){const x=clamp(ob.x-cam.x,54,W-54),y=clamp(ob.y-cam.y,90,H-70);
+  ctx.fillStyle='#ffd68c';ctx.save();ctx.translate(x,y-72+Math.sin(t*3.4)*7);ctx.rotate(Math.PI/4);ctx.fillRect(-11,-11,22,22);ctx.restore();
+  ctx.font='bold 17px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff3d6';ctx.fillText(Math.round(dist(P,ob)/10)+'m',x,y-92+Math.sin(t*3.4)*7)}
+ // fog + particles
+ particles.forEach(p=>{const x=p.x-cam.x,y=p.y-cam.y;if(x<0||y<0||x>W||y>H)return;
+  ctx.fillStyle=dark>.45?'rgba(255,226,150,.85)':'rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(x,y,p.s,0,7);ctx.fill()});
+ ctx.fillStyle=`rgba(240,246,255,${.05+dark*.07})`;
+ for(let i=0;i<7;i++){const x=((i*523+t*17-cam.x*.55)%(W+700)+W+700)%(W+700)-350,y=((i*197-cam.y*.55)%(H+260)+H+260)%(H+260)-130;
+  ctx.beginPath();ctx.ellipse(x,y,300,58,0,0,7);ctx.fill()}
+ // darkness with lantern cutouts
+ if(dark>.04){const off=draw.off||(draw.off=document.createElement('canvas'));off.width=W;off.height=H;const o=off.getContext('2d');
+  o.clearRect(0,0,W,H);o.fillStyle=`rgba(7,13,34,${dark*.88})`;o.fillRect(0,0,W,H);o.globalCompositeOperation='destination-out';
+  const cut=(x,y,r,a=1)=>{const gr=o.createRadialGradient(x,y,8,x,y,r);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=gr;o.beginPath();o.arc(x,y,r,0,7);o.fill()};
+  cut(P.x-cam.x,P.y-cam.y,300+(lanternLv-1)*90+pulse*4);lamps.forEach(l=>{if(l.lit)cut(l.x-cam.x,l.y-70-cam.y,170,.9)});
+  houses.forEach(h=>cut(h.x+h.w/2-cam.x,h.y+90-cam.y,150,.55));
+  if(won){cut(lighthouse.x-cam.x,lighthouse.y-175-cam.y,430);o.save();o.translate(lighthouse.x-cam.x,lighthouse.y-175-cam.y);o.rotate(t*.35);
+   const bg=o.createLinearGradient(0,0,760,0);bg.addColorStop(0,'rgba(0,0,0,.95)');bg.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=bg;
+   o.beginPath();o.moveTo(0,0);o.lineTo(760,-120);o.lineTo(760,120);o.fill();o.restore()}
+  o.globalCompositeOperation='source-over';ctx.drawImage(off,0,0)}
+ // sunset tint
+ if(dark>.15&&dark<.7){ctx.fillStyle='rgba(255,130,70,.10)';ctx.fillRect(0,0,W,H)}
+ if(weather==='rain'){ctx.fillStyle='rgba(40,60,95,.16)';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(190,220,255,.55)';ctx.lineWidth=2;ctx.beginPath();
+  raindrops.forEach(d=>{d.y+=d.v;d.x+=d.v*.22;if(d.y>1){d.y=-.02;d.x=Math.random()}
+   const x=d.x*W,y=d.y*H;ctx.moveTo(x,y);ctx.lineTo(x-7,y+22)});ctx.stroke();
+  ctx.strokeStyle='rgba(220,240,255,.5)';for(let i=0;i<26;i++){const x=(i*197+t*90)%W,y=(i*149+t*57)%H,r=3+((t*30+i*13)%12);
+   ctx.beginPath();ctx.ellipse(x,y,r,r*.35,0,0,7);ctx.stroke()}}
+ const vg=ctx.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.34)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ drawMap(cam);
+}
+function drawMap(){const sx=220/WORLD.w,sy=165/WORLD.h;mctx.clearRect(0,0,220,165);
+ mctx.fillStyle='#5d8f52';mctx.fillRect(0,0,220,165);mctx.fillStyle='#6fb6d6';mctx.fillRect(0,(RIVER_Y-112)*sy,220,224*sy);
+ mctx.fillStyle='#c9a876';mctx.fillRect(1560*sx,(RIVER_Y-150)*sy,220*sx,300*sy);
+ houses.forEach(h=>{mctx.fillStyle='#8a5a44';mctx.fillRect(h.x*sx,h.y*sy,h.w*sx,h.h*sy)});
+ mctx.fillStyle='#c9504a';mctx.fillRect(lighthouse.x*sx-3,lighthouse.y*sy-8,6,12);
+ const ob=objective();if(ob){mctx.fillStyle='#ffd68c';mctx.beginPath();mctx.arc(ob.x*sx,ob.y*sy,5+Math.sin(performance.now()/220)*1.6,0,7);mctx.fill()}
+ npcs.forEach(n=>{mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(n.x*sx,n.y*sy,2.6,0,7);mctx.fill()});
+ mctx.fillStyle='#ffe08a';mctx.strokeStyle='#7a2e2a';mctx.lineWidth=2;mctx.beginPath();mctx.arc(P.x*sx,P.y*sy,5,0,7);mctx.fill();mctx.stroke();
+ mctx.font='600 11px Georgia';mctx.fillStyle='rgba(255,255,255,.9)';mctx.fillText('MISTRIVER',8,15)}
+// screenshot / demo scenes: ?shot=1..4
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot){started=true;document.getElementById('title').style.display='none';
+ if(shot==='1'){time=.34;P.x=1600;P.y=1180;setQuest(0)}
+ if(shot==='2'){time=.52;P.x=1180;P.y=1445;P.dir=1;lamps.forEach(l=>l.lit=true);count=2;setQuest(1);P.coins=46;fish=2;parcel=1;catQuest=1;sideText();fishing={phase:'bite',t:0,mark:53,dir:1};overlay(fishHTML())}
+ if(shot==='3'){time=.72;P.x=1050;P.y=1980;lamps.forEach(l=>l.lit=true);count=1;quest=3;setQuest(3);P.stars=4;P.coins=55;weather='rain';weatherT=99999;fish=3;lanternLv=2;achGot.add('firstfish');achGot.add('rain');parcel=2;catQuest=1;sideText()}
+ if(shot==='4'){time=.8;P.x=2820;P.y=2050;won=true;lamps.forEach(l=>l.lit=true);setQuest(7);P.stars=9;P.coins=155;fish=4;lanternLv=3;parcel=2;catQuest=3;sideText();['firstfish','courier','catfriend','lantern','keeper','stars'].forEach(a=>achGot.add(a));achOpen=true;overlay(achHTML())}}
+setQuest(quest);sideText();
+window.MISTRIVER={P,get fish(){return fish},get weather(){return weather},get lanternLv(){return lanternLv},achGot,unlock,toggleFish,openShop,buy};
+(function loop(){update();draw();requestAnimationFrame(loop)})();
+</script></body></html>
